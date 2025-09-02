@@ -1,0 +1,437 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="./styles.css">
+
+    <title>FabCar Using Hyperledger Fabric</title>
+</head>
+<body>
+    <div class="text-center">
+        <h1>
+            Fabcar
+        </h1>
+        <button onclick="getAll()">Get All Car</button>
+        <span>||</span>
+        <input id="search-input" type="text">
+        <button onclick="search()">Search</button>
+        <div id="show-car"></div>
+    </div>
+
+    <div class="text-center form-container">
+        <h3 >Create Car</h3>
+        <form id="createForm" action="" name="createCar">
+            <div>
+                <label for="">Car ID/Key</label>
+                <input name="key" />
+            </div>
+            
+            <div>
+                <label for="">Made In</label>
+                <input name="make" />
+            </div>
+
+            <div>
+                <label for="">Model</label>
+                <input name="model" />
+            </div>
+
+            <div>
+                <label for="">Color</label>
+                <input name="color" />
+            </div>
+
+            <div>
+                <label for="">Owner</label>
+                <input name="owner" />
+            </div>
+
+            <div>
+                <button type="submit">Create</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="text-center form-container">
+        <h3 >Update Owner</h3>
+        <form id="updateForm" action="" name="updateOwner">
+            <div>
+                <label for="">Car ID/Key</label>
+                <input name="key" />
+            </div>
+            
+            <div>
+                <label for="">New Owner</label>
+                <input name="owner" />
+            </div>
+
+            <div>
+                <button type="submit">Update</button>
+            </div>
+        </form>
+    </div>
+    
+    <script>
+
+        // CREATING NEW CAR
+        const createForm = document.getElementById('createForm')
+
+        // THIS IS AN EVENT LISTENER WHICH WILL RUN WHEN WE CLICK THE CREATE BUTTON
+        createForm.addEventListener("submit", function(event) {
+            event.preventDefault()
+            const bodyParam = new URLSearchParams( new FormData(createForm) )
+            
+                //CALLING CREATE API
+                fetch('http://localhost:3000/create', {
+                    method: 'POST',
+                    body: bodyParam
+                })
+                .then(res => {
+                    return res.json()
+                })
+                .then( parsedRes => {
+                    alert(parsedRes.message)
+                })
+                .catch(err => {
+                    console.error({ err })
+                })
+        });
+
+        // UPDATE: CHANGING CAR OWNER
+        const updateForm = document.getElementById('updateForm')
+
+        // THIS IS AN EVENT LISTENER WHICH WILL RUN WHEN WE CLICK THE UPDATE BUTTON
+        updateForm.addEventListener("submit", function(event) {
+            event.preventDefault()
+            const bodyParam = new URLSearchParams( new FormData(updateForm) )
+            
+                //CALLING UPDATE API
+                fetch('http://localhost:3000/update', {
+                    method: 'POST',
+                    body: bodyParam
+                })
+                .then(res => {
+                    if(res.status !== 200){
+                        alert('Unable to update')
+                        return
+                    }
+                    return res.json()
+                })
+                .then( parsedRes => {
+                    alert( parsedRes.message )
+                    getAll()
+                })
+                .catch(err => {
+                    alert(err.message)
+                    console.error({ err })
+                })
+        });
+
+
+        //SEARCH DATA
+        function search(){
+            // extracting value from input field
+            const value = document.getElementById('search-input').value
+            getAll( value )
+        }
+        
+        // GETTING ALL CAR DATA FROM API
+        function getAll( query ){
+            const api = query ? 'http://localhost:3000/get-car?key=' + query :  'http://localhost:3000/get-car'
+            fetch(api)
+                .then( res => {
+                    return res.json();
+                })
+                .then( parsedRes => {
+                    let carMarkup = ''; 
+                    parsedRes.forEach( item => {
+                        carMarkup = carMarkup +
+                            `<div class="car-item"> 
+                                <p>Key: ${ item.Key }</p>
+                                <p>Made In: ${ item.Record.make }</p>
+                                <p>Model: ${ item.Record.model }</p>
+                                <p>Color: ${ item.Record.color }</p>
+                                <p>Owner: ${ item.Record.owner }</p>
+                            </div>`
+                    })
+                    // getting the html container with id=show-car
+                    const carContainer = document.getElementById('show-car')
+
+                    //CLEANING EXISTING CAR HTML NODE/ELEMENT
+                    while (carContainer.hasChildNodes()) {
+                        carContainer.removeChild(carContainer.firstChild);
+                    }
+
+                    // Adding new car data markup
+                    carContainer.insertAdjacentHTML('beforeend', carMarkup)
+                })
+                .catch(err => {
+                    alert('Operation failed')
+                    console.error({ err })
+                })
+        }
+
+        
+    </script>
+</body>
+</html> -->
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>Property Tracker (Hyperledger Fabric)</title>
+  <style>
+    /* optional minimal styles in case styles.css is empty */
+    body { font-family: system-ui, Arial, sans-serif; margin: 24px; }
+    .text-center { text-align: center; }
+    .form-container { max-width: 640px; margin: 24px auto; padding: 16px; border: 1px solid #eee; border-radius: 10px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-weight: 600; margin: 6px 0; }
+    input { width: 100%; padding: 8px; }
+    button { padding: 8px 12px; cursor: pointer; }
+    .result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 12px; text-align: left; }
+    .toolbar { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .muted { color: #666; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="text-center">
+    <h1>Property Tracker</h1>
+
+    <div class="toolbar">
+      <button onclick="loadAll()">View All Properties</button>
+      <span class="muted">|</span>
+
+      <input id="search-id" type="text" placeholder="Search by ID (e.g., PROP100)" />
+      <button onclick="searchById()">Search ID</button>
+      <span class="muted">|</span>
+
+      <input id="search-city" type="text" placeholder="Search by City (e.g., Austin)" />
+      <button onclick="searchByCity()">Search City</button>
+    </div>
+
+    <div id="results" class="result-grid"></div>
+  </div>
+
+  <!-- CREATE -->
+  <div class="text-center form-container">
+    <h3>Create Property</h3>
+    <form id="createForm" name="createProperty">
+      <div class="row">
+        <div>
+          <label>Property ID (unique)</label>
+          <input name="id" required />
+        </div>
+        <div>
+          <label>Address</label>
+          <input name="address" required />
+        </div>
+        <div>
+          <label>City</label>
+          <input name="city" required />
+        </div>
+        <div>
+          <label>Property Size (sqft)</label>
+          <input name="property_size" required />
+        </div>
+        <div>
+          <label>Owner Name</label>
+          <input name="owner_name" required />
+        </div>
+        <div>
+          <label>Property Type</label>
+          <input name="property_type" placeholder="House, Condo, etc." required />
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button type="submit">Create</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- UPDATE -->
+  <div class="text-center form-container">
+    <h3>Update Property</h3>
+    <form id="updateForm" name="updateProperty">
+      <div class="row">
+        <div>
+          <label>Property ID (to update)</label>
+          <input name="id" required />
+        </div>
+        <div>
+          <label>Address</label>
+          <input name="address" required />
+        </div>
+        <div>
+          <label>City</label>
+          <input name="city" required />
+        </div>
+        <div>
+          <label>Property Size (sqft)</label>
+          <input name="property_size" required />
+        </div>
+        <div>
+          <label>Owner Name</label>
+          <input name="owner_name" required />
+        </div>
+        <div>
+          <label>Property Type</label>
+          <input name="property_type" required />
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button type="submit">Update</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000';
+
+    // --------- Utilities ----------
+    function toJSON(res) {
+      if (!res.ok) throw new Error('Network error: ' + res.status);
+      return res.json();
+    }
+
+    function normalizeList(data) {
+      // Accepts:
+      // 1) [{ Key, Record }, ...]
+      // 2) [{ id, address, ... }, ...]
+      // 3) [{ ...Record, id }, ...]
+      if (!Array.isArray(data)) return [];
+      return data.map(item => {
+        if (item && item.Record) {
+          const id = item.Key || item.Record.id || item.Record.ID;
+          return { id, ...item.Record };
+        }
+        // plain record
+        const id =
+          item.id || item.ID || item.Key ||
+          (item.Record && (item.Record.id || item.Record.ID)) || 'UNKNOWN';
+        return { id, ...item };
+      });
+    }
+
+    function render(list) {
+      const container = document.getElementById('results');
+      container.innerHTML = '';
+      if (!list.length) {
+        container.innerHTML = '<div class="muted">No results.</div>';
+        return;
+      }
+      const html = list.map(p => `
+        <div class="card">
+          <p><strong>ID:</strong> ${p.id ?? ''}</p>
+          <p><strong>Address:</strong> ${p.address ?? ''}</p>
+          <p><strong>City:</strong> ${p.city ?? ''}</p>
+          <p><strong>Size:</strong> ${p.property_size ?? ''}</p>
+          <p><strong>Owner:</strong> ${p.owner_name ?? ''}</p>
+          <p><strong>Type:</strong> ${p.property_type ?? ''}</p>
+        </div>
+      `).join('');
+      container.insertAdjacentHTML('beforeend', html);
+    }
+
+    // --------- Read: All / By ID / By City ----------
+    function loadAll() {
+      fetch(`${API}/properties`)
+        .then(toJSON)
+        .then(data => render(normalizeList(data)))
+        .catch(err => {
+          console.error(err);
+          alert('Failed to load properties.');
+        });
+    }
+
+    function searchById() {
+      const id = document.getElementById('search-id').value.trim();
+      if (!id) return alert('Enter an ID to search.');
+      fetch(`${API}/properties/id/${encodeURIComponent(id)}`)
+        .then(toJSON)
+        .then(data => {
+          // server returns { Key, Record } or a plain record
+          const rec = data.Record ? { id: data.Key, ...data.Record } : { id, ...data };
+          render([rec]);
+        })
+        .catch(err => {
+          console.error(err);
+          alert('Property not found.');
+        });
+    }
+
+    function searchByCity() {
+      const city = document.getElementById('search-city').value.trim();
+      if (!city) return alert('Enter a city to search.');
+      fetch(`${API}/properties/city/${encodeURIComponent(city)}`)
+        .then(toJSON)
+        .then(data => render(normalizeList(data)))
+        .catch(err => {
+          console.error(err);
+          alert('Failed to search by city.');
+        });
+    }
+
+    // --------- Create ----------
+    const createForm = document.getElementById('createForm');
+    createForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(createForm);
+      const payload = Object.fromEntries(fd.entries());
+      fetch(`${API}/properties`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(toJSON)
+        .then(res => {
+          alert('Created successfully');
+          createForm.reset();
+          loadAll();
+        })
+        .catch(err => {
+          console.error(err);
+          alert('Failed to create property.');
+        });
+    });
+
+    // --------- Update ----------
+    const updateForm = document.getElementById('updateForm');
+    updateForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(updateForm);
+      const payload = Object.fromEntries(fd.entries());
+      const id = payload.id;
+      if (!id) return alert('Property ID is required for update.');
+      delete payload.id;
+
+      fetch(`${API}/properties/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(toJSON)
+        .then(res => {
+          alert('Updated successfully');
+          loadAll();
+        })
+        .catch(err => {
+          console.error(err);
+          alert('Failed to update property.');
+        });
+    });
+
+    // initial load
+    loadAll();
+  </script>
+</body>
+</html>
